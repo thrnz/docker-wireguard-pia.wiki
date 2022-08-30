@@ -1,5 +1,3 @@
-# Examples
-
 Here are some working examples showing some ways in which the container can be used.
 
 ### SOCKS5 proxy accessible from the LAN
