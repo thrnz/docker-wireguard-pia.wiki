@@ -16,8 +16,8 @@ services:
         environment:
             - LOCAL_NETWORK=192.168.1.0/24
             - LOC=swiss
-            - USERNAME=xxxx
-            - PASSWORD=xxxx
+            - USER=xxxx
+            - PASS=xxxx
         sysctls:
             - net.ipv4.conf.all.src_valid_mark=1
 
