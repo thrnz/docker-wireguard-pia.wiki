@@ -101,3 +101,18 @@ else
 ```
 
 See [Issue #26](https://github.com/thrnz/docker-wireguard-pia/issues/26) for a bit more info, including links to scripts for some other clients.
+
+Another option is to use the `PORT_FILE` env var. By default the container dumps the forwarded port number to `/pia-shared/port.dat` which can then be mounted and monitored in other containers. Some 'helper' containers have been made for setting the listen port in [qBittorrent](https://github.com/ScottESanDiego/qbittorrent-porthelper), [Transmission](https://github.com/ScottESanDiego/transmission-porthelper), and [Deluge](https://gist.github.com/thrnz/dcbaa0af66c70af8e302a1c7eb75484a). For instance, the qBittorrent helper container example can be used as follows:
+
+```
+    image: scotte/qbittorrent-porthelper:latest
+    container_name: qbittorrent-porthelper
+    environment:
+      - HOST=192.168.10.254:8080
+      - USERNAME=YourqBittorrentUsernameHere
+      - PASSWORD=YourqBittorrentPasswordHere
+    volumes:
+      - /data/software/wireguard-pia/:/piashared
+    depends_on:
+      - qbittorrent
+```
