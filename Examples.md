@@ -100,6 +100,7 @@ if [[ $(curl --silent --retry 10 --retry-delay 15 --max-time 10 --cookie /tmp/qb
   echo "$(date): qBittorrent listen port successfully set to $port"
 else
   echo "$(date): Error: qBittorrent port was not set"
+fi
 ```
 
 See [Issue #26](https://github.com/thrnz/docker-wireguard-pia/issues/26) for a bit more info, including links to scripts for some other clients.
