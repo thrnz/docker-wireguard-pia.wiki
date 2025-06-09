@@ -69,6 +69,7 @@ The following script can be customized as needed then mounted inside the contain
 ```shell
 #!/bin/bash
 
+# The forwarded port is passed as the first argument to the script
 port="$1"
 qbt_user="admin"
 qbt_pass="password"
