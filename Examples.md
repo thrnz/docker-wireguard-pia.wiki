@@ -69,34 +69,30 @@ The following script can be customized as needed then mounted inside the contain
 ```shell
 #!/bin/bash
 
-# The forwarded port is passed as the first argument to the script
 port="$1"
-QBT_USER="admin"
-QBT_PASS="password"
-QBT_PORT="8080"
+qbt_user="admin"
+qbt_pass="password"
+qbt_port="8080"
+
+curl_params="--silent --retry 10 --retry-delay 15 --max-time 10 --retry-all-errors"
 
 echo "$(date): Setting qBittorrent listen port to $port..."
 
-# Very basic retry logic so we don't fail if qBittorrent isn't running yet
- while ! curl --silent --retry 10 --retry-delay 15 --max-time 10 \
-  --data-urlencode "username=${QBT_USER}" \
-  --data-urlencode "password=${QBT_PASS}" \
+curl $curl_params \
+  --data-urlencode "username=${qbt_user}" \
+  --data-urlencode "password=${qbt_pass}" \
   --output /dev/null \
   --cookie-jar /tmp/qb-cookies.txt \
-  http://localhost:${QBT_PORT}/api/v2/auth/login
-  do
-    sleep 10
-  done
+  http://localhost:${qbt_port}/api/v2/auth/login
 
-curl --silent --retry 10 --retry-delay 15 --max-time 10 \
+curl $curl_params \
   --data 'json={"listen_port": "'"$port"'"}' \
   --output /dev/null \
   --cookie /tmp/qb-cookies.txt \
-  http://localhost:${QBT_PORT}/api/v2/app/setPreferences
+  http://localhost:${qbt_port}/api/v2/app/setPreferences
 
-# Check that the port was successfully updated
-if [[ $(curl --silent --retry 10 --retry-delay 15 --max-time 10 --cookie /tmp/qb-cookies.txt \
-  http://localhost:${QBT_PORT}/api/v2/app/preferences | jq '.listen_port') = $port ]]; then
+if [[ $(curl $curl_params --cookie /tmp/qb-cookies.txt \
+  http://localhost:${qbt_port}/api/v2/app/preferences | jq '.listen_port') = "$port" ]]; then
   echo "$(date): qBittorrent listen port successfully set to $port"
 else
   echo "$(date): Error: qBittorrent port was not set"
