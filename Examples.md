@@ -197,3 +197,88 @@ services:
     depends_on:
       - vpn
 ```
+
+### Slskd (Soulseek Web UI)
+
+See https://github.com/slskd/slskd/ for further config. Though multiple instances of `docker-wireguard-pia` are already discussed in this wiki, it does not outline how to run multiple instances in order to have multiple ports forwarded, such as running qbittorrent and soulseek with port forwarding simultaneously. Specifically, it does not show how to utilise the `PORT_SCRIPT` for usage with other containers in terms of manually editing config files rather than through an api. This can also be used for other services that may require port forwarding, however, a separate instance must be run for each service that needs to be port forwarded. For example, if you had three different services that needed to be port forwarded, you must run three separate instances of `docker-wireguard-pia` in order for all three to function properly (only one service can use a given port at a time). Before you do this, ensure that the `docker-wireguard-pia` application storage `/pia`, is set to a different path, such as `/pia-slskd`, so as not to interfere with the application storage of the first instance, if you have an existing instance. Note that for the case of slskd, the web ui is exposed on the VPN container, so the `LOCAL_NETWORK` must be set correctly to access the container on the LAN. This example assumes that you have an existing instance of `Bittorrent client with port forwarding` running alongside this one, but the same steps apply if this is your only instance.
+
+```yaml
+services:
+  vpn:
+    image: thrnz/docker-wireguard-pia:latest
+    container_name: docker-slskd-pia
+    networks:
+      - pia-slskd-net
+    ports:
+      - 5031:5031 # slskd HTTP web ui port
+      - 5030:5030 # slskd HTTPS web ui port
+      - 50300:50300 # Default slskd listening port
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    sysctls:
+      net.ipv4.conf.all.src_valid_mark: 1
+      net.ipv6.conf.default.disable_ipv6: 1
+      net.ipv6.conf.all.disable_ipv6: 1
+      net.ipv6.conf.lo.disable_ipv6: 1
+    environment:
+      - PUID=0
+      - PGID=0
+      - USER=${pia_user}
+      - PASS=${pia_pass}
+      - LOC=${pia_loc}
+      - LOCAL_NETWORK=192.168.1.0/24 # Change this to your LAN
+      - KEEPALIVE=25
+      - PORT_FORWARDING=1
+      - WG_USERSPACE=1
+      - PORT_PERSIST=1
+      - PORT_SCRIPT=/slskd.sh
+      - FIREWALL=1
+      - PORT_FILE_CLEANUP=1
+      - VPNDNS=8.8.8.8,8.8.4.4
+    restart: always
+    volumes:
+      - /docker/data/slskd:/docker/data/slskd # slskd application storage
+      - /path/to/slskd.sh:/slskd.sh # Path to slskd.sh script
+      - /docker/data/pia-slskd:/pia # pia application storage
+    healthcheck: # Includes healthcheck that occasionally pings google.com to ensure VPN is running
+      test: ping -c 1 www.google.com || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+  slskd:
+    image: slskd/slskd
+    container_name: slskd
+    environment:
+      - SLSKD_REMOTE_CONFIGURATION=true
+      - SLSKD_SHARE_CACHE_STORAGE_MODE=memory
+    volumes:
+      - /docker/data/slskd/:/app # slskd application storage
+      - /mnt/storage/data:/mnt/storage/data # Path to music folder
+    restart: always
+    user: 1001:1001
+    network_mode: "service:vpn"
+    depends_on: # Ensures slskd starts when PIA is healthy
+      vpn:
+        condition: service_healthy
+
+networks: # Sets bridge network and names properly
+  pia-slskd-net: # Edit to bridge name
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: br-piaslskd # Edit to desired name. This name is what is seen on the system.
+```
+
+The following script can be customized for other services. This script works by manually editing the slskd.yml and looking for `listen_port:` and changing it to the port being forwarded using sed. Note that the `SLSKD` variable must be changed to your slskd.yml path.
+
+```shell
+#!/bin/bash
+
+port="$1"
+SLSKD="/path/to/slskd.yml" # Set to path to slskd.yml
+
+sed -i "s/^\(\s*listen_port:\s*\).*/\1$port/" "$SLSKD"
+
+# Print slskd updated port
+echo "*slskd* updated with port $port"
+```
