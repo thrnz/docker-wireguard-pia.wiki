@@ -24,6 +24,9 @@ services:
     socks-proxy:
         image: serjs/go-socks5-proxy
         network_mode: "service:vpn"
+        depends_on:
+            vpn:
+                condition: service_healthy
 
 volumes:
     pia-dat:
@@ -56,6 +59,9 @@ services:
     qbittorrent:
         image: lscr.io/linuxserver/qbittorrent:latest
         network_mode: "service:vpn"
+        depends_on:
+            vpn:
+                condition: service_healthy
         volumes:
             - /path/to/appdata/config:/config
             - /path/to/downloads:/downloads
